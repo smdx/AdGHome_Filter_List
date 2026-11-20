@@ -1,6 +1,6 @@
 # PCDN Filter List
 # 合并自多个来源
-# 更新时间: 2026-11-13 04:10:13
+# 更新时间: 2026-11-20 04:55:23
 # 来源:
 # - https://github.com/Womsxd/MyAdBlockRules
 # - https://github.com/4fuu/AdGuard-Home-PCDN
@@ -187,10 +187,17 @@
 ||pull-stream.douyinliving.com^
 /^.*-pcdn-.*\.douyincdn\.com$/
 /^.*p2p.*\.douyincdn\.com$/
-# 屏蔽电信xx 此applecsb.crm.189.cn^ 域名如果常见，投诉运营商。
+# 屏蔽电信xx 此applecsb.crm.189.cn^ 电信crm营销域名如果常见，投诉运营商。
 ||applecsb.crm.189.cn^
 ||182.43.124.6^
 ||shfzzx.cn^
+||dm.wo.com.cn^
+||a.fxltsbl.com^
+||b.fxltsbl.com^
+||fxltsbl.com^
+||zzhc.vnet.cn^
+||typdm.tydevice.com^
+||tydevice.com^
 # Block_PCDN_Domain
 ||p2p.huya.com^
 ||stun.douyucdn.cn
