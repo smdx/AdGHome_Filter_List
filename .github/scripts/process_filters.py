@@ -6,7 +6,6 @@ PCDN 规则合并、格式转换、全局去重与分组排序脚本（适用于
 """
 
 import re
-import time
 from datetime import datetime, timezone, timedelta
 from collections import defaultdict
 import requests
@@ -15,9 +14,10 @@ from urllib3.util.retry import Retry
 
 
 # ==============================================================================
-# 1. 可配置区域（按需修改）
+# 基础配置区（按需修改）
 # ==============================================================================
 
+# 输出文件名
 OUTPUT_FILE = "AdGHome-PCDN.txt"
 
 # 订阅源列表
@@ -31,10 +31,25 @@ SOURCE_URLS = [
     "https://thhbdd.github.io/Block-pcdn-domains/ban.txt",
 ]
 
-# 域名/对象分组配置：
-# key 为分组标识（同时用于生成分区注释），value 为匹配该分组的关键词列表（不区分大小写）。
-# 规则行或注释行只要包含任一关键词，就会被归入对应分组并放在一起排列。
-# 如需新增对象，直接在这里添加键值对即可。
+# 格式转换开关（可根据需要关闭某类转换）
+ENABLE_RULE_CONVERSION = True       # 总开关：是否启用规则格式转换
+CONVERT_DOMAIN_SUFFIX = True        # DOMAIN-SUFFIX,example.com,REJECT -> ||example.com^
+CONVERT_DOMAIN_EXACT = True         # DOMAIN,example.com,REJECT -> ||example.com^
+CONVERT_DOMAIN_KEYWORD = False      # DOMAIN-KEYWORD,pcdn,REJECT -> *pcdn*（默认关闭，关键词误杀风险较高，按需开启）
+CONVERT_HOSTS_LINES = True          # 0.0.0.0 / 127.0.0.1 domain.com -> ||domain.com^
+CONVERT_BARE_DOMAINS = True         # 纯域名行 example.com -> ||example.com^
+
+# 注释去重策略：
+# - False（推荐）：只对相邻连续重复、或同源内重复的注释去重，避免误删不同源中同名的分段注释（如多个源都有 "# Bilibili"）
+# - True：全局所有源中完全相同的注释只保留第一处
+DEDUP_COMMENTS_GLOBALLY = False
+
+# 是否保留所有源中的注释行（设为 False 则只输出规则，丢弃源文件中的普通注释）
+KEEP_SOURCE_COMMENTS = True
+
+# 域名/对象分组配置（按字典顺序在最终文件中分区输出）：
+# key 为分组名称（也会作为分组标题注释输出），value 为匹配关键词列表（不区分大小写）。
+# 规则或注释只要命中任一关键词，就会归入对应分组集中排列；未命中任何分组的会统一放入末尾「其他未分组规则」。
 DOMAIN_GROUPS = {
     "Bilibili": ["bilibili", "bili", "hdslb", "bilivideo", "b23.tv"],
     "xiaohongshu": ["xiaohongshu", "xhscdn", "xhslink"],
@@ -48,22 +63,26 @@ DOMAIN_GROUPS = {
     "mgtv": ["mgtv", "hunantv", "imgo.tv"],
     "baidu": ["baidu", "bdstatic", "bcebos"],
     "wechat": ["wechat", "weixin", "qlogo"],
-    "p2p_regex": ["p2p", "pcdn"],
+    "p2p_general": ["p2p", "pcdn"],
 }
 
-# 如果希望在脚本里写死一部分默认自定义规则，可填在这里；
-# 同时脚本也会自动读取现有 AdGHome-PCDN.txt 中「自定义规则」区块的内容并保留。
+# 默认内置自定义规则（可选）：
+# 除读取现有 AdGHome-PCDN.txt 中的「自定义规则」区块外，也可在此处写死常驻自定义规则
 DEFAULT_CUSTOM_RULES = [
     # "! 在此补充默认自定义规则"
 ]
 
+# 网络请求重试配置（适配 GitHub Actions 环境）
+REQUEST_TIMEOUT = 30
+REQUEST_RETRIES = 3
+
 
 # ==============================================================================
-# 2. 网络下载与工具函数
+# 工具函数区（一般无需修改）
 # ==============================================================================
 
-def create_retry_session(retries: int = 3, backoff_factor: float = 1.5) -> requests.Session:
-    """创建带自动重试机制的 requests Session，提升 GitHub Actions 稳定性"""
+def create_retry_session(retries: int = REQUEST_RETRIES, backoff_factor: float = 1.5) -> requests.Session:
+    """创建带自动重试机制的 HTTP Session"""
     session = requests.Session()
     retry = Retry(
         total=retries,
@@ -77,15 +96,15 @@ def create_retry_session(retries: int = 3, backoff_factor: float = 1.5) -> reque
     session.mount("https://", adapter)
     session.mount("http://", adapter)
     session.headers.update({
-        "User-Agent": "Mozilla/5.0 (compatible; PCDN-Filter-Merger/2.0)"
+        "User-Agent": "Mozilla/5.0 (compatible; PCDN-Filter-Merger/2.1)"
     })
     return session
 
 
 def download_url(session: requests.Session, url: str) -> str:
-    """下载单个规则源文本，失败时返回空字符串而不中断整个流程"""
+    """下载单个规则源文本，失败时打印警告并返回空字符串"""
     try:
-        resp = session.get(url, timeout=30)
+        resp = session.get(url, timeout=REQUEST_TIMEOUT)
         resp.raise_for_status()
         resp.encoding = resp.apparent_encoding or "utf-8"
         return resp.text
@@ -95,102 +114,125 @@ def download_url(session: requests.Session, url: str) -> str:
 
 
 def get_beijing_time_str() -> str:
-    """获取北京时间（UTC+8）时间字符串，方便在 GitHub Actions 日志/文件中查看"""
+    """获取北京时间（UTC+8）字符串"""
     tz_cn = timezone(timedelta(hours=8))
     return datetime.now(tz_cn).strftime("%Y-%m-%d %H:%M:%S")
 
 
-def is_comment_line(line: str) -> bool:
-    """
-    判断是否为注释行。
-    注意：正则规则通常以 '/' 开头且以 '/' 或 '/$' 结尾，不应误判为注释。
-    """
-    s = line.strip()
-    if not s:
-        return False
-    if s.startswith("#") or s.startswith("!"):
-        return True
-    # 兼容部分源使用 // 写注释的情况（排除正则 /.../）
-    if s.startswith("//") and not re.match(r"^/.+/[a-zA-Z]*$", s):
-        return True
-    return False
-
-
 def is_regex_rule(rule: str) -> bool:
     """
-    判断是否为正则表达式规则。
-    例如：/.*pcdn.*\.(com|net|cn)$/ 或 /^https?:\/\/.*pcdn/
-    正则规则必须原样保留，不能做大小写或域名符号改写。
+    判断是否为正则表达式规则，例如：
+      /.*pcdn.*\.(com|net|cn)$/
+      /.*cdn.*p2p.*\.(com|net|cn)$/
+    正则规则必须原样保留，不做大小写改写或格式转换，防止正则失效。
     """
     s = rule.strip()
     if not s.startswith("/"):
         return False
-    # 常见正则结尾：/ 或 /$ 或 /i 等修饰符
     return bool(re.search(r"/(\$|[a-zA-Z]*)$", s[1:]))
 
 
-def convert_rule_format(line: str) -> str:
+def is_comment_line(line: str) -> bool:
     """
-    将其他常见规则格式统一转换为 AdGuard Home / Adblock 规则格式。
-    支持转换示例：
-      - DOMAIN-SUFFIX,d.kugou.com,REJECT      -> ||d.kugou.com^
-      - DOMAIN,pcdn.example.com,REJECT       -> ||pcdn.example.com^
-      - HOST-SUFFIX,d.kugou.com,REJECT       -> ||d.kugou.com^
-      - 0.0.0.0 d.kugou.com                  -> ||d.kugou.com^
-      - 127.0.0.1 d.kugou.com                -> ||d.kugou.com^
-      - d.kugou.com（纯域名行）               -> ||d.kugou.com^
-    对白名单（@@）、正则规则（/.../）、已有 ||...^ 规则保持原样或仅清理首尾空白。
+    判断是否为注释行（# 或 ! 开头，或非正则的 // 开头）。
+    会优先排除以 / 开头且以 / 或 /$ 结尾的正则规则。
     """
     s = line.strip()
     if not s:
-        return ""
-
-    # 1. 白名单规则原样保留（去掉多余首尾空格）
-    if s.startswith("@@"):
-        return s
-
-    # 2. 正则规则原样保留（绝不破坏正则表达式）
+        return False
     if is_regex_rule(s):
+        return False
+    if s.startswith("#") or s.startswith("!"):
+        return True
+    if s.startswith("//"):
+        return True
+    return False
+
+
+def convert_rule_format(line: str) -> str | None:
+    """
+    按基础配置区的开关执行规则格式转换，统一为 AdGuard Home / Adblock 语法。
+    返回 None 表示该行规则类型被配置为跳过（例如关闭了 DOMAIN-KEYWORD 转换时的关键词规则）。
+    """
+    s = line.strip()
+    if not s:
+        return None
+
+    # 1. 白名单规则（@@开头）与正则规则（/.../）始终原样保留
+    if s.startswith("@@") or is_regex_rule(s):
         return s
 
-    # 3. Clash / Surge / Shadowrocket 常见域名规则：
-    #    如 DOMAIN-SUFFIX,d.kugou.com,REJECT 或 DOMAIN,a.b.com,REJECT,no-resolve
-    m_clash = re.match(
-        r"^(?:DOMAIN-SUFFIX|DOMAIN|HOST-SUFFIX|HOST)\s*,\s*([^,\s]+)(?:\s*,.*)?$",
+    # 未开启格式转换总开关时，直接返回原行
+    if not ENABLE_RULE_CONVERSION:
+        return s
+
+    # 2. Clash / Surge / Shadowrocket 规则转换
+    # 2a. DOMAIN-SUFFIX / HOST-SUFFIX
+    m_suffix = re.match(
+        r"^(?:DOMAIN-SUFFIX|HOST-SUFFIX)\s*,\s*([^,\s]+)(?:\s*,.*)?$",
         s,
         flags=re.IGNORECASE,
     )
-    if m_clash:
-        domain = m_clash.group(1).strip().lstrip("*.").lower()
-        return f"||{domain}^"
+    if m_suffix:
+        if not CONVERT_DOMAIN_SUFFIX:
+            return None
+        domain = m_suffix.group(1).strip().lstrip("*.").lower()
+        return f"||{domain}^" if domain else None
 
-    # 4. Hosts 格式：如 0.0.0.0 d.kugou.com 或 127.0.0.1 d.kugou.com # comment
+    # 2b. DOMAIN / HOST（精确域名）
+    m_exact = re.match(
+        r"^(?:DOMAIN|HOST)\s*,\s*([^,\s]+)(?:\s*,.*)?$",
+        s,
+        flags=re.IGNORECASE,
+    )
+    if m_exact:
+        if not CONVERT_DOMAIN_EXACT:
+            return None
+        domain = m_exact.group(1).strip().lstrip("*.").lower()
+        return f"||{domain}^" if domain else None
+
+    # 2c. DOMAIN-KEYWORD（关键词规则，受 CONVERT_DOMAIN_KEYWORD 开关控制）
+    m_kw = re.match(
+        r"^DOMAIN-KEYWORD\s*,\s*([^,\s]+)(?:\s*,.*)?$",
+        s,
+        flags=re.IGNORECASE,
+    )
+    if m_kw:
+        if not CONVERT_DOMAIN_KEYWORD:
+            return None
+        kw = m_kw.group(1).strip().lower()
+        return f"*{kw}*" if kw else None
+
+    # 3. Hosts 格式：0.0.0.0 d.kugou.com / 127.0.0.1 d.kugou.com
     m_hosts = re.match(
         r"^(?:0\.0\.0\.0|127\.0\.0\.1|::1|::)\s+([A-Za-z0-9.-]+)(?:\s+#.*)?$",
         s,
     )
     if m_hosts:
+        if not CONVERT_HOSTS_LINES:
+            return None
         domain = m_hosts.group(1).strip().lstrip("*.").lower()
         if domain and domain not in ("localhost", "localhost.localdomain", "broadcasthost"):
             return f"||{domain}^"
+        return None
 
-    # 5. 已经是 Adblock/AdGuard 规则（如 ||d.kugou.com^、||d.kugou.com^$important 等）
-    if s.startswith("||"):
+    # 4. 已经是 Adblock / AdGuard 规则（如 ||d.kugou.com^、|http://...）
+    if s.startswith("||") or s.startswith("|"):
         return s
 
-    # 6. 纯域名行（不含空格、斜杠、星号、美元符号等特殊规则符）
-    if re.match(r"^[A-Za-z0-9.-]+\.[A-Za-z]{2,}$", s):
+    # 5. 纯域名行（如 d.kugou.com）
+    if CONVERT_BARE_DOMAINS and re.match(r"^[A-Za-z0-9.-]+\.[A-Za-z]{2,}$", s):
         return f"||{s.lower()}^"
 
-    # 7. 其他合法规则原样保留，防止误丢任何有效规则
+    # 6. 其他语法规则（如通配符 *pcdn*.com、元素规则等）原样保留，避免误删
     return s
 
 
 def dedup_key_for_rule(rule: str) -> str:
     """
-    生成规则的去重键：
-    - 正则规则严格按原字符串去重，防止破坏正则语义
-    - 普通域名/拦截规则忽略大小写和多余空白进行去重
+    生成规则去重键：
+    - 正则规则严格按原字符串区分（防止大小写或特殊符号差异导致正则语义改变）
+    - 普通规则忽略大小写和多余空格去重
     """
     s = rule.strip()
     if is_regex_rule(s):
@@ -199,10 +241,7 @@ def dedup_key_for_rule(rule: str) -> str:
 
 
 def match_group(text: str) -> str | None:
-    """
-    根据文本内容匹配所属的域名/对象分组。
-    返回分组名（如 'Bilibili'、'xiaohongshu'、'qq'、'douyucdn'）；若未匹配则返回 None。
-    """
+    """根据 DOMAIN_GROUPS 配置匹配文本所属的对象分组"""
     lower_text = text.lower()
     for group_name, keywords in DOMAIN_GROUPS.items():
         for kw in keywords:
@@ -211,15 +250,8 @@ def match_group(text: str) -> str | None:
     return None
 
 
-# ==============================================================================
-# 3. 读取已有文件中的自定义规则
-# ==============================================================================
-
 def load_existing_custom_rules(filepath: str) -> list[str]:
-    """
-    从现有的 AdGHome-PCDN.txt 中提取「自定义规则」区块内容，
-    避免每次 GitHub Actions 覆盖写入时丢失手动维护的自定义规则。
-    """
+    """从现有输出文件中提取「自定义规则」区块，防止每次更新覆盖丢失"""
     try:
         with open(filepath, "r", encoding="utf-8") as f:
             lines = f.readlines()
@@ -242,7 +274,6 @@ def load_existing_custom_rules(filepath: str) -> list[str]:
                 break
             custom_lines.append(line)
 
-    # 去除首尾多余空行
     while custom_lines and not custom_lines[0].strip():
         custom_lines.pop(0)
     while custom_lines and not custom_lines[-1].strip():
@@ -252,49 +283,46 @@ def load_existing_custom_rules(filepath: str) -> list[str]:
 
 
 # ==============================================================================
-# 4. 主处理流程：下载 -> 转换 -> 全局去重 -> 分组排列 -> 输出
+# 主处理流程
 # ==============================================================================
 
 def process_filter_lists() -> None:
     session = create_retry_session()
 
-    # ---------- 4.1 收集自定义规则并去重 ----------
+    # ---------- 1. 处理自定义规则区块 ----------
     existing_custom = load_existing_custom_rules(OUTPUT_FILE)
     merged_custom: list[str] = []
-    seen_custom: set[str] = set()
+    seen_custom_rules: set[str] = set()
 
     for raw_line in DEFAULT_CUSTOM_RULES + existing_custom:
         s = raw_line.strip()
         if not s:
             continue
         if is_comment_line(s):
-            if s not in seen_custom:
-                seen_custom.add(s)
+            # 自定义区块内的注释原样保留（仅避免连续重复）
+            if not merged_custom or merged_custom[-1] != s:
                 merged_custom.append(s)
         else:
             converted = convert_rule_format(s)
+            if not converted:
+                continue
             key = dedup_key_for_rule(converted)
-            if key not in seen_custom:
-                seen_custom.add(key)
+            if key not in seen_custom_rules:
+                seen_custom_rules.add(key)
                 merged_custom.append(converted)
 
-    # ---------- 4.2 下载各源并执行全局去重与分组 ----------
+    # ---------- 2. 下载各订阅源并执行转换、去重与分组 ----------
     whitelist_rules: list[str] = []
     seen_whitelist: set[str] = set()
 
-    # 按分组存放规则与注释（保持各自分组内的出现顺序）
     grouped_rules: dict[str, list[str]] = defaultdict(list)
     grouped_comments: dict[str, list[str]] = defaultdict(list)
 
-    # 未匹配任何预设分组的普通规则 & 注释
     other_rules: list[str] = []
     other_comments: list[str] = []
 
     seen_rules: set[str] = set()
-    seen_comments: set[str] = set()
-
-    # 记录上一条有效规则所属分组，用于辅助归类紧跟其后的说明注释
-    last_rule_group: str | None = None
+    global_seen_comments: set[str] = set()
 
     for url in SOURCE_URLS:
         print(f"[INFO] 正在处理源: {url}")
@@ -302,34 +330,57 @@ def process_filter_lists() -> None:
         if not content:
             continue
 
-        last_rule_group = None
+        # 单个源内部去重集合（当 DEDUP_COMMENTS_GLOBALLY = False 时使用）
+        source_seen_comments: set[str] = set()
+        last_rule_group: str | None = None
+        last_comment_norm: str | None = None
 
         for raw_line in content.splitlines():
             line = raw_line.strip()
             if not line:
                 continue
 
-            # --- 处理注释行 ---
+            # --- 注释行处理 ---
             if is_comment_line(line):
-                comment_key = re.sub(r"\s+", " ", line)
-                if comment_key in seen_comments:
+                if not KEEP_SOURCE_COMMENTS:
                     continue
-                seen_comments.add(comment_key)
 
-                # 优先按注释自身关键词归组；若注释本身无关键词，则跟随上一条同源规则的分组
+                norm_comment = re.sub(r"\s+", " ", line)
+
+                if DEDUP_COMMENTS_GLOBALLY:
+                    # 模式 A：全局所有源中相同注释只保留第一条
+                    if norm_comment in global_seen_comments:
+                        continue
+                    global_seen_comments.add(norm_comment)
+                else:
+                    # 模式 B（推荐）：同一源内重复或连续相邻重复的注释去重，
+                    # 但允许不同源各自保留自己的分段标题注释（如不同源都有 "# Bilibili"）
+                    if norm_comment == last_comment_norm or norm_comment in source_seen_comments:
+                        continue
+                    source_seen_comments.add(norm_comment)
+
+                last_comment_norm = norm_comment
+
+                # 优先按注释关键词匹配分组；若无关键词，则跟随上一条规则的分组
                 grp = match_group(line) or last_rule_group
                 if grp:
-                    grouped_comments[grp].append(line)
+                    # 防止同一分组内相邻两行出现完全一样的注释
+                    if not grouped_comments[grp] or grouped_comments[grp][-1] != line:
+                        grouped_comments[grp].append(line)
                 else:
-                    other_comments.append(line)
+                    if not other_comments or other_comments[-1] != line:
+                        other_comments.append(line)
                 continue
 
-            # --- 处理规则行（先转换格式，再全局去重） ---
+            # 遇到规则行后重置连续注释追踪
+            last_comment_norm = None
+
+            # --- 规则行格式转换 ---
             rule = convert_rule_format(line)
             if not rule:
                 continue
 
-            # 白名单规则（@@开头）单独前置，避免被后续拦截规则覆盖
+            # --- 白名单规则单独前置 ---
             if rule.startswith("@@"):
                 w_key = dedup_key_for_rule(rule)
                 if w_key not in seen_whitelist:
@@ -337,11 +388,13 @@ def process_filter_lists() -> None:
                     whitelist_rules.append(rule)
                 continue
 
+            # --- 全局规则去重 ---
             r_key = dedup_key_for_rule(rule)
             if r_key in seen_rules:
                 continue
             seen_rules.add(r_key)
 
+            # --- 按对象分组排列 ---
             grp = match_group(rule)
             last_rule_group = grp
             if grp:
@@ -349,7 +402,7 @@ def process_filter_lists() -> None:
             else:
                 other_rules.append(rule)
 
-    # ---------- 4.3 组装最终输出内容 ----------
+    # ---------- 3. 组装并写入最终文件 ----------
     output_lines: list[str] = [
         "# PCDN Filter List",
         "# 合并自多个来源，已执行格式转换、全局去重与对象分组排列",
@@ -360,22 +413,22 @@ def process_filter_lists() -> None:
         output_lines.append(f"# - {u}")
     output_lines.append("")
 
-    # 自定义规则区块
+    # 3.1 自定义规则区块
     if merged_custom:
         output_lines.append("### 自定义规则 ###")
         output_lines.extend(merged_custom)
         output_lines.append("")
 
-    # 合并规则区块
+    # 3.2 合并规则区块
     output_lines.append("### 合并规则 ###")
 
-    # 1) 白名单规则集中前置
+    # 白名单规则前置
     if whitelist_rules:
         output_lines.append("# --- 白名单规则 (Whitelist) ---")
         output_lines.extend(whitelist_rules)
         output_lines.append("")
 
-    # 2) 按配置的域名/对象分组排列（同类注释与规则放在一起）
+    # 按 DOMAIN_GROUPS 配置顺序输出各个对象分组
     for grp_name in DOMAIN_GROUPS.keys():
         comments = grouped_comments.get(grp_name, [])
         rules = grouped_rules.get(grp_name, [])
@@ -387,7 +440,7 @@ def process_filter_lists() -> None:
                 output_lines.extend(rules)
             output_lines.append("")
 
-    # 3) 未归入特定分组的其他规则与注释（包括通用正则如 /.*pcdn.*\.(com|net|cn)$/）
+    # 输出未匹配任何预设分组的通用规则（包含 /.*pcdn.*\.(com|net|cn)$/ 等通用正则）
     if other_comments or other_rules:
         output_lines.append("# === 其他未分组规则与注释 ===")
         if other_comments:
@@ -396,7 +449,7 @@ def process_filter_lists() -> None:
             output_lines.extend(other_rules)
         output_lines.append("")
 
-    # ---------- 4.4 写入文件（压缩连续空行） ----------
+    # 写入文件并压缩连续空行
     with open(OUTPUT_FILE, "w", encoding="utf-8", newline="\n") as f:
         prev_blank = False
         for line in output_lines:
