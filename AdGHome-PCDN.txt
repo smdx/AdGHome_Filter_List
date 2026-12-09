@@ -1,16 +1,14 @@
 # PCDN Filter List
-# 合并自多个公开规则源，并支持自动格式转换与全源去重
-# 更新时间: 2026-12-09 11:18:36 (UTC+8) / 2026-12-09 03:18:36 (UTC)
-# 规则源顺序:
-#   1. https://raw.githubusercontent.com/Womsxd/MyAdBlockRules/refs/heads/master/p2pcdnblock.txt
-#   2. https://raw.githubusercontent.com/4fuu/AdGuard-Home-PCDN/refs/heads/main/ban.txt
-#   3. https://raw.githubusercontent.com/daboq11/ban-pcdn/refs/heads/main/Ban-pcdn.txt
-#   4. https://raw.githubusercontent.com/743859910/OpenHosts/refs/heads/master/Block_PCDN_Domain.txt
-#   5. https://raw.githubusercontent.com/JunerLee/bili-pcdn-rules/refs/heads/main/adguard-bili-pcdn.txt
-#   6. https://cdn.jsdelivr.net/gh/susetao/PCDNFilter-CHN-@main/PCDNFilter.txt
-#   7. https://thhbdd.github.io/Block-pcdn-domains/ban.txt
-#
-# 说明：'### 自定义规则 ###' 区块内的内容会在更新时保留；请勿随意删除区块标记。
+# 合并自多个来源，已执行格式转换、全局去重与对象分组排列
+# 更新时间 (UTC+8): 2026-12-09 11:29:58
+# 来源:
+# - https://raw.githubusercontent.com/Womsxd/MyAdBlockRules/refs/heads/master/p2pcdnblock.txt
+# - https://raw.githubusercontent.com/4fuu/AdGuard-Home-PCDN/refs/heads/main/ban.txt
+# - https://raw.githubusercontent.com/daboq11/ban-pcdn/refs/heads/main/Ban-pcdn.txt
+# - https://raw.githubusercontent.com/743859910/OpenHosts/refs/heads/master/Block_PCDN_Domain.txt
+# - https://raw.githubusercontent.com/JunerLee/bili-pcdn-rules/refs/heads/main/adguard-bili-pcdn.txt
+# - https://cdn.jsdelivr.net/gh/susetao/PCDNFilter-CHN-@main/PCDNFilter.txt
+# - https://thhbdd.github.io/Block-pcdn-domains/ban.txt
 
 ### 自定义规则 ###
 /.*pcdn.*\.(com|net|cn)$/
@@ -21,11 +19,68 @@
 ||shfzzx.cn^
 
 ### 合并规则 ###
-# [源 1 开始]: https://raw.githubusercontent.com/Womsxd/MyAdBlockRules/refs/heads/master/p2pcdnblock.txt
-! 拦截一些p2pcdn的相关规则
-! 主要是防止自己成为p2p cdn的节点为主
+# --- 白名单规则 (Whitelist) ---
+@@||ci.xiaohongshu.com^
+@@||edith.xiaohongshu.com^
+@@||miniprogram.xiaohongshu.com^
+@@||pages.xiaohongshu.com^
+@@||picasso-static.xiaohongshu.com^
+@@||rec.xiaohongshu.com^
+@@||so.xiaohongshu.com^
+@@||live-room.xiaohongshu.com^
 
-! 腾讯
+# === 对象分组: Bilibili ===
+!bilibili
+!金山云
+# bilibili
+# 优酷
+! Title: Bilibili PCDN & P2P Auto-Sync Filter (Zero-False-Positive)
+! Description: Auto-synced from SukkaW upstream + curated Bilibili P2P/PCDN rules (15 suffix + 10 exact + 5 regex).
+! Homepage: https://github.com/JunerLee/bili-pcdn-rules
+! Upstream: https://github.com/SukkaW/Make-Bilibili-Great-Than-Ever-Before
+! --- Exact Bilibili PCDN / HTTPDNS / STUN Hosts ---
+! --- Pattern / Regex Guards ---
+||*-pcdn-*.biliapi.net^
+||stun*.chat.bilibili.com^
+||*-p2p-*.chat.bilibili.com^
+||mcdn.bilivideo.cn^
+||mcdn.bilivideo.com^
+||*pcdn*.biliapi.net^
+||*.mcdn.bilivideo.cn^
+||cn-*.bilivideo.com^
+/.*pcdn.*biliapi\.net/
+/.*pcdn.*biliapi.net/
+||mcdn.bilivideo.net^
+||p2p.bilivideo.com^
+||skynet.bilivideo.com^
+||httpdns.bilivideo.com^
+||stun.chat.bilibili.com^
+||stun6.chat.bilibili.com^
+||upos-sz-302kodo.bilivideo.com^
+||upos-sz-302ppio.bilivideo.com^
+||upos-sz-mirror14b.bilivideo.com^
+||upos-sz-originalic-ppio.bilivideo.com^
+/^upos-[a-z0-9-]+-302[a-z0-9-]*\.bilivideo\.com$/
+/^upos-[a-z0-9-]+ppio[a-z0-9-]*\.bilivideo\.com$/
+/^stun-\d+\.chat\.bilibili\.com$/
+/^cn-[a-z0-9-]+-live-tracker-\d+\.chat\.bilibili\.com$/
+/^.*pcdn.*biliapi\.net^
+
+# === 对象分组: xiaohongshu ===
+||ad.xiaohongshu.com^
+||ads-img-al.xhscdn.com^
+||ads-img-qc.xhscdn.com^
+||ads-video-al.xhscdn.com^
+||ads-video-qc.xhscdn.com^
+||ads-vp5.xhscdn.com^
+||ads-*.xhscdn.com^
+||growth-img.xhscdn.com^
+||sns-webpic.xhscdn.com^
+||*.xiaohongshu.com^
+
+# === 对象分组: qq ===
+# 上面两个的cname解析结果
+# 疑似腾讯云stun服务器
 ||stun.qqlive.qq.com^
 ||musicstun.p2p.qq.com^
 ||p2p.qq.com^
@@ -33,40 +88,18 @@
 ||*.p2ptun.qq.com^
 ||p2pupdate.gamedl.qq.com^
 ||p2pupgrade.gamedl.qq.com^
-# 上面两个的cname解析结果
 ||stun-a1.qq.com^
-# 疑似腾讯云stun服务器
-||signal.qvb.qcloud.com^
-||stun*.qvb.qcloud.com^
-# 腾讯云
-# apd-vodp2plogin.teg.tencent-cloud.net（P2P 登录）、apd-vodp2pnat.teg.tencent-cloud.net（NAT）、apd-pcdnvodstat.teg.tencent-cloud.net（PCDN 统计上报）
-||apd-*.teg.tencent-cloud.net^
+||hcdn.video.qq.com
+||pcdn.video.qq.com
+||vodlive.qq.com
+||iwan-s.video.qq.com
+||gdt.qq.com
+||cm.l.qq.com
+/.*p2p.*qq\.com/
+/^.*p2p.*qq\.com^
 
-!百度/小度
-||pcdn-query.baidu.com^
-||dcdn.baidu.com^
-||puncher.xiaodu.com^
-# stun相关域名
-# STUN/ICE（NAT 穿透）
-#    ice-stunserver.xdrtc.com / ice-stunserver-v6.xdrtc.com
-#    icestatis.xdrtc.com / iceudpstat.xdrtc.com / hbiceapi.xdrtc.com
-||xdrtc.com^
-
-! 快手
-/^(.+)-p2p-pull\.(video|live)-voip\.com$/
-/^(.+)-p2p\.pull\.yximgs\.com$/
-/^(.+)-p2p-(.+)\.pull\.yximgs\.com$/
-||*.pcdn.yximgs.com^
-||config-p2p-*.vcloud.ks-live.com^
-||slb-p2p.vcloud.ks-live.com^
-# 疑似p2p cdn文件
-||yximgs-webrtc.liveplay.myqcloud.com^
-# xxpkg系 疑似快手关联公司
-||*pcdn*.xxpkg.com^
-||p2p-punch.xxpkg.com^
-||p2p-punch-*.xxpkg.com^
-
-! 斗鱼
+# === 对象分组: douyucdn ===
+!虎牙
 ||p2plog.douyucdn.cn^
 ||p2perrorlog.douyucdn.cn^
 ||p2pchunk-table.douyucdn.cn^
@@ -79,17 +112,123 @@
 ||p2pchunk-*.douyucdn.cn^
 ||p2pable-*.douyucdn.cn^
 ||dyp2p-*.douyucdn2.cn^
+||stun.douyucdn.cn^
+||stun1.douyucdn.cn^
+||dyp2p-ali.douyucdn.cn^
+||dyp2p-hw.douyucdn.cn^
+||p2pchunk-hw.douyucdn.cn^
+||p2plive-ali.douyucdn.cn^
+||p2plive-ws.douyucdn.cn^
+||p2pvod-ws.douyucdn.cn^
+||p2p-ali.douyucdn.cn^
+||stun.douyucdn.cn
+||stun1.douyucdn.cn
+/.*p2p.*douyucdn\.cn/
+/^.*p2p.*douyucdn\.cn^
 
-!虎牙
-||*.p2p.huya.com^
+# === 对象分组: douyin_tiktok ===
+# 屏蔽电信xx 此applecsb.crm.189.cn^ 电信crm营销域名如果常见，投诉运营商。
+||pull-hs-f5-hot.flive.douyincdn.com
+||douyinliving.com^
+||flive.douyincdn.com^
+||pull-flv-l1.douyincdn.com^
+||pull-stream.douyinliving.com^
+/^.*-pcdn-.*\.douyincdn\.com$/
+/^.*p2p.*\.douyincdn\.com$/
 
+# === 对象分组: kuaishou ===
+# xxpkg系 疑似快手关联公司
+# 腾讯
+# 抖音/字节
+# Update time：2025-12-31
+# Star me：https://github.com/743859910/OpenHosts
+/^(.+)-p2p\.pull\.yximgs\.com$/
+/^(.+)-p2p-(.+)\.pull\.yximgs\.com$/
+||*.pcdn.yximgs.com^
+||yximgs-webrtc.liveplay.myqcloud.com^
+||pcdn.yximgs.com^
+||pcdn.yximgs.com
+
+# === 对象分组: iqiyi ===
+||tpa-hcdn.iqiyi.com^
+
+# === 对象分组: youku_ali ===
+# 爱奇艺
+# 芒果tv
+# 喜马拉雅
+/^pis(?:-[^-]+)?-pcdn\.youku\.com$/
+/.*pcdn.*youku\.com/
+/.*pcdn.*youku.com/
+||httpdns-api.aliyuncs.com^
+||httpdns-sc.aliyuncs.com^
+||resolvers-cn.httpdns.aliyuncs.com^
+/^.*pcdn.*youku\.com^
+
+# === 对象分组: baidu ===
+||pcdn-query.baidu.com^
+||dcdn.baidu.com^
+
+# === 对象分组: p2p_regex ===
+! 拦截一些p2pcdn的相关规则
+! 主要是防止自己成为p2p cdn的节点为主
+# apd-vodp2plogin.teg.tencent-cloud.net（P2P 登录）、apd-vodp2pnat.teg.tencent-cloud.net（NAT）、apd-pcdnvodstat.teg.tencent-cloud.net（PCDN 统计上报）
+# 疑似p2p cdn文件
+! 斗鱼
 ! 芒果tv
-||stun.hitv.com^
-
-! 56网/搜狐视频
-||p2p.tracker.tv.sohu.com^
-
 ! 星域云/网心
+# 支持屏蔽vod和live的PCDN，需要和百度+网心的一起拦截
+# China PCDN 域名列表
+# 快手
+# 第三方 PCDN 服务商
+#b站禁止pcdn
+# Block_PCDN_Domain
+# Update url：https://raw.githubusercontent.com/743859910/OpenHosts/master/Block_PCDN_Domain.txt
+# Block_PCDN_Domain End
+/^(.+)-p2p-pull\.(video|live)-voip\.com$/
+||config-p2p-*.vcloud.ks-live.com^
+||slb-p2p.vcloud.ks-live.com^
+||*pcdn*.xxpkg.com^
+||p2p-punch.xxpkg.com^
+||p2p-punch-*.xxpkg.com^
+||*.p2p.huya.com^
+||p2p.tracker.tv.sohu.com^
+||*.stun.yfp2p.net^
+||pcdn.xmcdn.com^
+||pis-cnc-pcdn.cp31.ott.cibntv.net^
+||p2p.huya.com^
+
+# === 其他未分组规则与注释 ===
+! 腾讯
+# 腾讯云
+!百度/小度
+# stun相关域名
+# STUN/ICE（NAT 穿透）
+#    ice-stunserver.xdrtc.com / ice-stunserver-v6.xdrtc.com
+#    icestatis.xdrtc.com / iceudpstat.xdrtc.com / hbiceapi.xdrtc.com
+! 快手
+! 56网/搜狐视频
+!七牛云
+!蓝山云
+! https://hub.docker.com/layers/shilazi/lsycloud-iaas/d2.2.10/images/sha256-92d6c6a185f243e6f8bc8421d7c3bc0db6a434c435241ce39ef029243c47cf7f?tab=layers
+! https://hub.docker.com/r/lsycloud/iaas-arm64
+! 抖音
+!爱奇艺
+# 斗鱼
+# TCL
+#垃圾小红书
+! Updated: 2026-12-07
+! Expires: 12 hours
+!
+! --- Upstream & Curated Root/Suffix Domains ---
+# Merged and deduplicated AdGuard Home filter rules
+# From SophiEZzz and anti-AD
+# 正则表达式，AdGuard Home
+||signal.qvb.qcloud.com^
+||stun*.qvb.qcloud.com^
+||apd-*.teg.tencent-cloud.net^
+||puncher.xiaodu.com^
+||xdrtc.com^
+||stun.hitv.com^
 ||conf-darwin.xycdn.com^
 ||seeds*-darwin.xycdn.com^
 ||seeds-open.xycdn.com^
@@ -99,73 +238,13 @@
 ||sd-glsky.xycdn.com^
 ||comfylink.com^
 ||kuiniuca.com^
-
-!bilibili
-||*-pcdn-*.biliapi.net^
-||stun*.chat.bilibili.com^
-||*-p2p-*.chat.bilibili.com^
-
-!金山云
-||*.stun.yfp2p.net^
 ||pcth-cdn.ksyun.com^
 ||td.ksyun.com^
-
-!七牛云
 ||*.gslb.ubeethiesemo.com^
 ||log.qiniuapi.com^
-
-!蓝山云
-! https://hub.docker.com/layers/shilazi/lsycloud-iaas/d2.2.10/images/sha256-92d6c6a185f243e6f8bc8421d7c3bc0db6a434c435241ce39ef029243c47cf7f?tab=layers
-! https://hub.docker.com/r/lsycloud/iaas-arm64
 ||hnzkclouds.com^
-
-! 抖音
-# 支持屏蔽vod和live的PCDN，需要和百度+网心的一起拦截
 ||ndcpp.com^
-
-!爱奇艺
-||tpa-hcdn.iqiyi.com^
-# [源 1 结束]: https://raw.githubusercontent.com/Womsxd/MyAdBlockRules/refs/heads/master/p2pcdnblock.txt
-
-# [源 2 开始]: https://raw.githubusercontent.com/4fuu/AdGuard-Home-PCDN/refs/heads/main/ban.txt
-# China PCDN 域名列表
-
-# 斗鱼
-||stun.douyucdn.cn^
-||stun1.douyucdn.cn^
-||dyp2p-ali.douyucdn.cn^
-||dyp2p-hw.douyucdn.cn^
-||p2pchunk-hw.douyucdn.cn^
-||p2plive-ali.douyucdn.cn^
-||p2plive-ws.douyucdn.cn^
-||p2pvod-ws.douyucdn.cn^
-
-# bilibili
-||mcdn.bilivideo.cn^
-||mcdn.bilivideo.com^
-
-# 优酷
-/^pis(?:-[^-]+)?-pcdn\.youku\.com$/
-
-# 爱奇艺
-
-# 芒果tv
-
-# 喜马拉雅
-||pcdn.xmcdn.com^
-
-# 快手
-||pcdn.yximgs.com^
-
-# 腾讯
-
-# 抖音/字节
 ||hypercachenode.com^
-
-# TCL
-||pis-cnc-pcdn.cp31.ott.cibntv.net^
-
-# 第三方 PCDN 服务商
 ||ksyungslb.com^
 ||gjfzpt.cn^
 ||szbdyd.com^
@@ -177,64 +256,13 @@
 ||xinqiucc.com^
 ||onethingpcs.com^
 ||jomodns.cn^
-# [源 2 结束]: https://raw.githubusercontent.com/4fuu/AdGuard-Home-PCDN/refs/heads/main/ban.txt
-
-# [源 3 开始]: https://raw.githubusercontent.com/daboq11/ban-pcdn/refs/heads/main/Ban-pcdn.txt
-#垃圾小红书
 ||log2.cmpassport.com^
-||ad.xiaohongshu.com^
-||ads-img-al.xhscdn.com^
-||ads-img-qc.xhscdn.com^
-||ads-video-al.xhscdn.com^
-||ads-video-qc.xhscdn.com^
-||ads-vp5.xhscdn.com^
-||ads-*.xhscdn.com^
-||growth-img.xhscdn.com^
-||sns-webpic.xhscdn.com^
 ||xhslive-video.xhscnd.com^
-@@||ci.xiaohongshu.com^
-@@||edith.xiaohongshu.com^
-@@||miniprogram.xiaohongshu.com^
-@@||pages.xiaohongshu.com^
-@@||picasso-static.xiaohongshu.com^
-@@||rec.xiaohongshu.com^
-@@||so.xiaohongshu.com^
-@@||live-room.xiaohongshu.com^
-||*.xiaohongshu.com^
 ||*.redbascket.com^
-#b站禁止pcdn
-||*pcdn*.biliapi.net^
-||*.mcdn.bilivideo.cn^
 ||*.edge.mountaintoys.cn^
-||cn-*.bilivideo.com^
-# China PCDN 域名列表
-# 斗鱼
-||p2p-ali.douyucdn.cn^
-# 优酷
-# 爱奇艺
-# 芒果tv
-# 喜马拉雅
-# 快手
-# xxpkg系 疑似快手关联公司
-# 腾讯
-||hcdn.video.qq.com
-||pcdn.video.qq.com
-||vodlive.qq.com
-||iwan-s.video.qq.com
-||gdt.qq.com
-||cm.l.qq.com
-# 抖音/字节
-||pull-hs-f5-hot.flive.douyincdn.com
-||douyinliving.com^
-||flive.douyincdn.com^
-||pull-flv-l1.douyincdn.com^
-||pull-stream.douyinliving.com^
-/^.*-pcdn-.*\.douyincdn\.com$/
-/^.*p2p.*\.douyincdn\.com$/
-# TCL
-# 疑似p2p cdn文件
-# 第三方 PCDN 服务商
-# 屏蔽电信xx 此applecsb.crm.189.cn^ 电信crm营销域名如果常见，投诉运营商。
+||applecsb.crm.189.cn^
+||182.43.124.6^
+||shfzzx.cn^
 ||dm.wo.com.cn^
 ||a.fxltsbl.com^
 ||b.fxltsbl.com^
@@ -242,78 +270,10 @@
 ||zzhc.vnet.cn^
 ||typdm.tydevice.com^
 ||tydevice.com^
-# [源 3 结束]: https://raw.githubusercontent.com/daboq11/ban-pcdn/refs/heads/main/Ban-pcdn.txt
-
-# [源 4 开始]: https://raw.githubusercontent.com/743859910/OpenHosts/refs/heads/master/Block_PCDN_Domain.txt
-# Block_PCDN_Domain
-
-||p2p.huya.com^
-||stun.douyucdn.cn
 ||stun.hitv.com
-||stun1.douyucdn.cn
-/.*pcdn.*biliapi\.net/
-/.*pcdn.*youku\.com/
-/.*p2p.*douyucdn\.cn/
-/.*p2p.*qq\.com/
-/.*pcdn.*biliapi.net/
-/.*pcdn.*youku.com/
-||pcdn.yximgs.com
-
-# Update time：2025-12-31
-# Star me：https://github.com/743859910/OpenHosts
-# Update url：https://raw.githubusercontent.com/743859910/OpenHosts/master/Block_PCDN_Domain.txt
-# Block_PCDN_Domain End
-# [源 4 结束]: https://raw.githubusercontent.com/743859910/OpenHosts/refs/heads/master/Block_PCDN_Domain.txt
-
-# [源 5 开始]: https://raw.githubusercontent.com/JunerLee/bili-pcdn-rules/refs/heads/main/adguard-bili-pcdn.txt
-! Title: Bilibili PCDN & P2P Auto-Sync Filter (Zero-False-Positive)
-! Description: Auto-synced from SukkaW upstream + curated Bilibili P2P/PCDN rules (15 suffix + 10 exact + 5 regex).
-! Homepage: https://github.com/JunerLee/bili-pcdn-rules
-! Upstream: https://github.com/SukkaW/Make-Bilibili-Great-Than-Ever-Before
-! Updated: 2026-12-07
-! Expires: 12 hours
-!
-! --- Upstream & Curated Root/Suffix Domains ---
 ||ahdohpiechei.com^
 ||bvmlt.top^
-||mcdn.bilivideo.net^
 ||mountaintoys.cn^
 ||nexusedgeio.com^
-||p2p.bilivideo.com^
-||skynet.bilivideo.com^
 ||solseed.cn^
-!
-! --- Exact Bilibili PCDN / HTTPDNS / STUN Hosts ---
-||httpdns-api.aliyuncs.com^
-||httpdns-sc.aliyuncs.com^
-||httpdns.bilivideo.com^
-||resolvers-cn.httpdns.aliyuncs.com^
-||stun.chat.bilibili.com^
-||stun6.chat.bilibili.com^
-||upos-sz-302kodo.bilivideo.com^
-||upos-sz-302ppio.bilivideo.com^
-||upos-sz-mirror14b.bilivideo.com^
-||upos-sz-originalic-ppio.bilivideo.com^
-!
-! --- Pattern / Regex Guards ---
-/^upos-[a-z0-9-]+-302[a-z0-9-]*\.bilivideo\.com$/
-/^upos-[a-z0-9-]+ppio[a-z0-9-]*\.bilivideo\.com$/
-/^stun-\d+\.chat\.bilibili\.com$/
-/^cn-[a-z0-9-]+-live-tracker-\d+\.chat\.bilibili\.com$/
-# [源 5 结束]: https://raw.githubusercontent.com/JunerLee/bili-pcdn-rules/refs/heads/main/adguard-bili-pcdn.txt
-
-# [源 6 开始]: https://cdn.jsdelivr.net/gh/susetao/PCDNFilter-CHN-@main/PCDNFilter.txt
-# Merged and deduplicated AdGuard Home filter rules
-
-# From SophiEZzz and anti-AD
-
-# 正则表达式，AdGuard Home 
-/^.*pcdn.*biliapi\.net^
-/^.*pcdn.*youku\.com^
-/^.*p2p.*douyucdn\.cn^
-/^.*p2p.*qq\.com^
-# [源 6 结束]: https://cdn.jsdelivr.net/gh/susetao/PCDNFilter-CHN-@main/PCDNFilter.txt
-
-# [源 7 开始]: https://thhbdd.github.io/Block-pcdn-domains/ban.txt
-# [源 7 结束]: https://thhbdd.github.io/Block-pcdn-domains/ban.txt
 
