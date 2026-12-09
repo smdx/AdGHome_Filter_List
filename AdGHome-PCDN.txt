@@ -1,6 +1,6 @@
 # PCDN Filter List
 # 合并自多个来源，已执行格式转换、全局去重与对象分组排列
-# 更新时间 (UTC+8): 2026-12-09 11:29:58
+# 更新时间 (UTC+8): 2026-12-09 11:40:49
 # 来源:
 # - https://raw.githubusercontent.com/Womsxd/MyAdBlockRules/refs/heads/master/p2pcdnblock.txt
 # - https://raw.githubusercontent.com/4fuu/AdGuard-Home-PCDN/refs/heads/main/ban.txt
@@ -34,6 +34,7 @@
 !金山云
 # bilibili
 # 优酷
+# 斗鱼
 ! Title: Bilibili PCDN & P2P Auto-Sync Filter (Zero-False-Positive)
 ! Description: Auto-synced from SukkaW upstream + curated Bilibili P2P/PCDN rules (15 suffix + 10 exact + 5 regex).
 ! Homepage: https://github.com/JunerLee/bili-pcdn-rules
@@ -81,6 +82,7 @@
 # === 对象分组: qq ===
 # 上面两个的cname解析结果
 # 疑似腾讯云stun服务器
+# 抖音/字节
 ||stun.qqlive.qq.com^
 ||musicstun.p2p.qq.com^
 ||p2p.qq.com^
@@ -100,6 +102,13 @@
 
 # === 对象分组: douyucdn ===
 !虎牙
+# 优酷
+# 爱奇艺
+# 芒果tv
+# 喜马拉雅
+# 快手
+# xxpkg系 疑似快手关联公司
+# 腾讯
 ||p2plog.douyucdn.cn^
 ||p2perrorlog.douyucdn.cn^
 ||p2pchunk-table.douyucdn.cn^
@@ -127,6 +136,7 @@
 /^.*p2p.*douyucdn\.cn^
 
 # === 对象分组: douyin_tiktok ===
+# TCL
 # 屏蔽电信xx 此applecsb.crm.189.cn^ 电信crm营销域名如果常见，投诉运营商。
 ||pull-hs-f5-hot.flive.douyincdn.com
 ||douyinliving.com^
@@ -168,7 +178,7 @@
 ||pcdn-query.baidu.com^
 ||dcdn.baidu.com^
 
-# === 对象分组: p2p_regex ===
+# === 对象分组: p2p_general ===
 ! 拦截一些p2pcdn的相关规则
 ! 主要是防止自己成为p2p cdn的节点为主
 # apd-vodp2plogin.teg.tencent-cloud.net（P2P 登录）、apd-vodp2pnat.teg.tencent-cloud.net（NAT）、apd-pcdnvodstat.teg.tencent-cloud.net（PCDN 统计上报）
@@ -181,6 +191,9 @@
 # 快手
 # 第三方 PCDN 服务商
 #b站禁止pcdn
+# China PCDN 域名列表
+# 疑似p2p cdn文件
+# 第三方 PCDN 服务商
 # Block_PCDN_Domain
 # Update url：https://raw.githubusercontent.com/743859910/OpenHosts/master/Block_PCDN_Domain.txt
 # Block_PCDN_Domain End
