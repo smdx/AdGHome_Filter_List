@@ -1,6 +1,6 @@
 # PCDN Filter List
 # 合并自多个来源，已执行格式转换、全局去重与对象分组排列
-# 更新时间 (UTC+8): 2026-12-09 11:40:49
+# 更新时间 (UTC+8): 2026-12-11 20:51:42
 # 来源:
 # - https://raw.githubusercontent.com/Womsxd/MyAdBlockRules/refs/heads/master/p2pcdnblock.txt
 # - https://raw.githubusercontent.com/4fuu/AdGuard-Home-PCDN/refs/heads/main/ban.txt
@@ -35,8 +35,8 @@
 # bilibili
 # 优酷
 # 斗鱼
-! Title: Bilibili PCDN & P2P Auto-Sync Filter (Zero-False-Positive)
-! Description: Auto-synced from SukkaW upstream + curated Bilibili P2P/PCDN rules (15 suffix + 10 exact + 5 regex).
+! Title: Bilibili PCDN & P2P Auto-Sync Filter (Zero-False-Positive, Fast NXDOMAIN)
+! Description: Auto-synced from SukkaW upstream + curated Bilibili P2P/PCDN rules (15 suffix + 10 exact + 5 regex) using fast NXDOMAIN rewrites.
 ! Homepage: https://github.com/JunerLee/bili-pcdn-rules
 ! Upstream: https://github.com/SukkaW/Make-Bilibili-Great-Than-Ever-Before
 ! --- Exact Bilibili PCDN / HTTPDNS / STUN Hosts ---
@@ -51,20 +51,23 @@
 ||cn-*.bilivideo.com^
 /.*pcdn.*biliapi\.net/
 /.*pcdn.*biliapi.net/
-||mcdn.bilivideo.net^
-||p2p.bilivideo.com^
-||skynet.bilivideo.com^
-||httpdns.bilivideo.com^
-||stun.chat.bilibili.com^
-||stun6.chat.bilibili.com^
-||upos-sz-302kodo.bilivideo.com^
-||upos-sz-302ppio.bilivideo.com^
-||upos-sz-mirror14b.bilivideo.com^
-||upos-sz-originalic-ppio.bilivideo.com^
-/^upos-[a-z0-9-]+-302[a-z0-9-]*\.bilivideo\.com$/
-/^upos-[a-z0-9-]+ppio[a-z0-9-]*\.bilivideo\.com$/
-/^stun-\d+\.chat\.bilibili\.com$/
-/^cn-[a-z0-9-]+-live-tracker-\d+\.chat\.bilibili\.com$/
+||mcdn.bilivideo.cn^$dnsrewrite=NXDOMAIN
+||mcdn.bilivideo.com^$dnsrewrite=NXDOMAIN
+||mcdn.bilivideo.net^$dnsrewrite=NXDOMAIN
+||p2p.bilivideo.com^$dnsrewrite=NXDOMAIN
+||skynet.bilivideo.com^$dnsrewrite=NXDOMAIN
+||httpdns.bilivideo.com^$dnsrewrite=NXDOMAIN
+||stun.chat.bilibili.com^$dnsrewrite=NXDOMAIN
+||stun6.chat.bilibili.com^$dnsrewrite=NXDOMAIN
+||upos-sz-302kodo.bilivideo.com^$dnsrewrite=NXDOMAIN
+||upos-sz-302ppio.bilivideo.com^$dnsrewrite=NXDOMAIN
+||upos-sz-mirror14b.bilivideo.com^$dnsrewrite=NXDOMAIN
+||upos-sz-originalic-ppio.bilivideo.com^$dnsrewrite=NXDOMAIN
+||*pcdn*.biliapi.net^$dnsrewrite=NXDOMAIN
+/^upos-[a-z0-9-]+-302[a-z0-9-]*\.bilivideo\.com$/$dnsrewrite=NXDOMAIN
+/^upos-[a-z0-9-]+ppio[a-z0-9-]*\.bilivideo\.com$/$dnsrewrite=NXDOMAIN
+/^stun-\d+\.chat\.bilibili\.com$/$dnsrewrite=NXDOMAIN
+/^cn-[a-z0-9-]+-live-tracker-\d+\.chat\.bilibili\.com$/$dnsrewrite=NXDOMAIN
 /^.*pcdn.*biliapi\.net^
 
 # === 对象分组: xiaohongshu ===
@@ -169,9 +172,9 @@
 /^pis(?:-[^-]+)?-pcdn\.youku\.com$/
 /.*pcdn.*youku\.com/
 /.*pcdn.*youku.com/
-||httpdns-api.aliyuncs.com^
-||httpdns-sc.aliyuncs.com^
-||resolvers-cn.httpdns.aliyuncs.com^
+||httpdns-api.aliyuncs.com^$dnsrewrite=NXDOMAIN
+||httpdns-sc.aliyuncs.com^$dnsrewrite=NXDOMAIN
+||resolvers-cn.httpdns.aliyuncs.com^$dnsrewrite=NXDOMAIN
 /^.*pcdn.*youku\.com^
 
 # === 对象分组: baidu ===
@@ -229,7 +232,7 @@
 # 斗鱼
 # TCL
 #垃圾小红书
-! Updated: 2026-12-07
+! Updated: 2026-12-10
 ! Expires: 12 hours
 !
 ! --- Upstream & Curated Root/Suffix Domains ---
@@ -284,9 +287,14 @@
 ||typdm.tydevice.com^
 ||tydevice.com^
 ||stun.hitv.com
-||ahdohpiechei.com^
-||bvmlt.top^
-||mountaintoys.cn^
-||nexusedgeio.com^
-||solseed.cn^
+||ahdohpiechei.com^$dnsrewrite=NXDOMAIN
+||bvmlt.top^$dnsrewrite=NXDOMAIN
+||kuiniuca.com^$dnsrewrite=NXDOMAIN
+||mountaintoys.cn^$dnsrewrite=NXDOMAIN
+||nexusedgeio.com^$dnsrewrite=NXDOMAIN
+||onethingpcs.com^$dnsrewrite=NXDOMAIN
+||solseed.cn^$dnsrewrite=NXDOMAIN
+||szbdyd.com^$dnsrewrite=NXDOMAIN
+||uhabo.com^$dnsrewrite=NXDOMAIN
+||xycdn.com^$dnsrewrite=NXDOMAIN
 
